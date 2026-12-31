@@ -3136,6 +3136,292 @@ for i, bereich in enumerate(BEREICHE):
 
             st.markdown('</div>', unsafe_allow_html=True)
 
+            # ================== Kachel : "Clavien-Dindo-Grad >= IIIa - Kolonkarzinom ==================
+            with col1.container(border=True):          
+                required_cols = {"gruppen", "jahr_opdatum", "clavien_dindo", "zugang"}
+            
+                if required_cols.issubset(df_bereich.columns):
+                    pattern = "Kolonkarzinom"    # Filter für Kolonkarzinom
+                    df_plot_kolonca = df_bereich[df_bereich["gruppen"].str.contains(pattern, na=False)].copy()
+                    total_kolonca = len(df_plot_kolonca)
+
+                    pattern = "IIIa|IIIb|IVa|IVb|V"     # Filter für Clavien-Dindo >= IIIa
+                    df_plot_dindo_kolonca = df_plot_kolonca[df_plot_kolonca["clavien_dindo"].str.contains(pattern, na=False)].copy()
+                    total_dindo_kolonca = len(df_plot_dindo_kolonca)
+
+                    # Prozent berechnen
+                    prozent = (total_dindo_kolonca / total_kolonca * 100 if total_kolonca > 0 else 0)
+        
+                    st.metric(label="Clavien-Dindo-Grad ≥ IIIa - Kolonkarzinom", value=f"{total_dindo_kolonca} ({prozent:.1f}%) von {total_kolonca}")
+                    st.markdown("<hr style='margin-top: -15px; margin-bottom: 5px; border: none; border-top: 1px solid #ddd;'>", unsafe_allow_html=True)
+            
+                    if total_kolonca > 0:
+                        grp = df_plot_dindo_kolonca.groupby(["jahr_opdatum", "zugang"], as_index=False).size()
+                        grp.columns = ["jahr_opdatum", "zugang", "count"]
+
+                        # Prozentanteil je Zugang berechnen
+                        grp["prozent"] = grp["count"] / total_kolonca * 100
+
+                        # Beschriftung für Balken
+                        grp["text_label"] = grp.apply(lambda x: f"{x['count']} <br> ({x['prozent']:.1f}%)",axis=1)
+                        
+                        fig = px.bar(
+                            grp,
+                            x="jahr_opdatum",
+                            y="count",
+                            color="zugang",
+                            barmode="group",
+                            text="text_label",
+                            color_discrete_sequence=COLOR_PALETTE,
+                            labels={"zugang": "Zugang"},
+                        )
+            
+                        fig.update_traces(
+                            textposition='auto',
+                            textangle=0,
+                            cliponaxis=False,
+                            textfont_size=16,
+                            insidetextfont=dict(size=16),
+                            outsidetextfont=dict(size=16),
+                            marker_line_width=0
+                        )
+            
+                        fig.update_layout(
+                            height=400,
+                            uniformtext_minsize=16,
+                            uniformtext_mode='show',
+                            bargap=0.1,
+                            margin=dict(l=10, r=10, t=30, b=10),
+                            xaxis_title=None,
+                            yaxis_title=None,
+                            showlegend=True,
+                            legend_title_text="",
+                            legend=dict(orientation="h", yanchor="top", xanchor="right", x=0.99),
+                            xaxis={"type": "category", "tickfont": {"size": 16}},
+                            yaxis={"showticklabels": True, "showgrid": True, "tickfont": {"size": 16}, "tick0": 0, "dtick": 10}
+                        )
+            
+                        st.plotly_chart(fig, use_container_width=True, key=f"kachel_kolonca_claviendindo_{bereich}", config={"displayModeBar": False, "responsive": True})
+                    else:
+                        st.info("Keine Daten für Komplikationen nach Kolonkarzinom-Resektionen")            
+
+            # ================== Kachel : "Reoperation - Kolokarzinom" ==================      
+            with col2.container(border=True):
+                # st.write(f"DEBUG: Bereich: '{bereich}'")
+                required_cols = {"gruppen", "jahr_opdatum", "re_op"}
+                
+                if required_cols.issubset(df_bereich.columns):                 
+                    pattern = "Kolonkarzinom"  # Filter für Kolonkarzinom-Resektionen
+                    df_kolonca = df_bereich[df_bereich["gruppen"].str.contains(pattern, na=False)].copy()
+                    total_kolonca = len(df_kolonca)
+
+                    pattern = "ja"
+                    df_reop = df_kolonca[df_rektum["re_op"].str.contains(pattern, na=False)].copy()
+                    total_reop = len(df_reop)
+
+                    # Prozent berechnen
+                    prozent = (total_reop / total_kolonca * 100 if total_kolonca > 0 else 0)
+            
+                    st.metric(label="Reoperation - Kolonkarzinom", value=f"{total_reop} ({prozent:.1f}%) von {total_kolonca}")
+                    st.markdown("<hr style='margin-top: -15px; margin-bottom: 5px; border: none; border-top: 1px solid #ddd;'>", unsafe_allow_html=True)
+                    
+                    if total_kolonca > 0:
+                        if total_reop == 0:
+                            st.success("Im ausgewählten Zeitraum haben keine Kolonkarzinom-Reoperationen stattgefunden.")
+                            st.html("<div style='height: 330px;'></div>")
+                        else:
+                            # Gruppierung nach Jahr und Reoperation
+                            grp = df_reop.groupby(["jahr_opdatum", "re_op"], as_index=False).size()
+                            grp.columns = ["jahr_opdatum", "re_op", "count"]
+
+                            # Prozentanteil berechnen
+                            grp["prozent"] = grp["count"] / total_kolonca * 100
+
+                            # Beschriftung für Balken
+                            grp["text_label"] = grp.apply(lambda x: f"{x['count']} <br> ({x['prozent']:.1f}%)",axis=1)
+
+                            fig = px.bar(
+                                grp,
+                                x="jahr_opdatum",
+                                y="count",
+                                text="text_label",
+                                color_discrete_sequence=COLOR_PALETTE,
+                                labels={"re_op": "Reoperation"}
+                            )
+                        
+                            fig.update_traces(
+                                textposition='auto',
+                                textangle=0,
+                                cliponaxis=False,
+                                textfont_size=16, 
+                                insidetextfont=dict(size=16),
+                                outsidetextfont=dict(size=16),
+                                marker_line_width=0
+                            )
+                        
+                            fig.update_layout(
+                                height=400,  
+                                margin=dict(l=10, r=10, t=0, b=10),
+                                xaxis_title=None, 
+                                yaxis_title=None, 
+                                showlegend=False,
+                                font=dict(size=16),
+                                xaxis={"type": "category", "tickfont": {"size": 16}},
+                                yaxis={"showticklabels": True, "showgrid": True, "tickfont": {"size": 16}} 
+                            )
+        
+                            st.session_state.setdefault("pdf_figures", {}).setdefault(bereich, {})
+                            st.session_state["pdf_figures"][bereich]["kachel_kolonca_reop_ges"] = fig
+                            
+                            st.plotly_chart(fig, use_container_width=True, key=f"kachel_kolonca_reop_ges_{bereich}", config={"displayModeBar": False, "responsive": True})
+                    else:
+                        st.info("Keine Daten für Reoperationen bei Kolonkarzinom-Resektionen gefunden.")
+                else:
+                    missing = required_cols - set(df_bereich.columns)
+                    st.error(f"Fehlende Spalten im Datensatz: {missing}")
+
+            st.markdown('</div>', unsafe_allow_html=True)
+
+            # ================== Kachel : "Anastomoseninsuffizienz - Kolonkarzinom" ==================      
+            with col1.container(border=True):
+                # st.write(f"DEBUG: Bereich: '{bereich}'")
+                required_cols = {"gruppen", "jahr_opdatum", "anastomoseninsuffizienz"}
+                
+                if required_cols.issubset(df_bereich.columns):              
+                    pattern = "Kolonkarzinom" # Filter für Kolonkarzinom-Resektionen 
+                    df_kolonca = df_bereich[df_bereich["gruppen"].str.contains(pattern, na=False)].copy()
+                    total_kolonca = len(df_kolonca)
+
+                    pattern = "ja"
+                    df_anastinsuff = df_kolonca[df_kolonca["anastomoseninsuffizienz"].str.contains(pattern, na=False)].copy()
+                    total_anastinsuff = len(df_anastinsuff)
+                    
+                    # Prozent berechnen
+                    prozent = (total_anastinsuff / total_kolonca * 100 if total_kolonca > 0 else 0)
+                    
+                    st.metric(label="Anastomoseninsuffizienz - Kolonkarzinom", value=f"{total_anastinsuff} ({prozent:.1f}%) von {total_kolonca}")
+                    st.markdown("<hr style='margin-top: -15px; margin-bottom: 5px; border: none; border-top: 1px solid #ddd;'>", unsafe_allow_html=True)
+                    
+                    if total_kolonca > 0:
+                        if total_anastinsuff == 0:
+                            st.success("Im ausgewählten Zeitraum sind keine Anastomoseninsuffizienzen nach Kolonkarzinom-Resektionen aufgetreten.")
+                            st.html("<div style='height: 330px;'></div>")
+                        else:
+                            # Gruppierung nach Jahr
+                            grp = df_anastinsuff.groupby(["jahr_opdatum"], as_index=False).size()
+                            grp.columns = ["jahr_opdatum", "count"]
+                            # Prozentanteil berechnen
+                            grp["prozent"] = grp["count"] / total_kolonca * 100
+
+                            # Beschriftung für Balken
+                            grp["text_label"] = grp.apply(lambda x: f"{x['count']:.0f} <br> ({x['prozent']:.1f}%)", axis=1)
+
+
+                            fig = px.bar(
+                                grp,
+                                x="jahr_opdatum",
+                                y="count",
+                                # color="anastomoseninsuffizienz",
+                                # barmode="group",
+                                text="text_label",
+                                color_discrete_sequence=COLOR_PALETTE,
+                                labels={"anastomoseninsuffizienz": "Anastomoseninsuffizienz"}
+                            )
+                        
+                            fig.update_traces(
+                                textposition='auto',
+                                textangle=0,
+                                cliponaxis=False,
+                                textfont_size=16, 
+                                insidetextfont=dict(size=16),
+                                outsidetextfont=dict(size=16),
+                                marker_line_width=0
+                            )
+                        
+                            fig.update_layout(
+                                height=400,  
+                                margin=dict(l=10, r=10, t=0, b=10),
+                                xaxis_title=None, 
+                                yaxis_title=None, 
+                                showlegend=False,
+                                xaxis={"type": "category", "tickfont": {"size": 16}},
+                                yaxis={"showticklabels": True, "showgrid": True, "tickfont": {"size": 16}, "tick0": 0, "dtick": 1}  
+                            )
+        
+                            st.session_state.setdefault("pdf_figures", {}).setdefault(bereich, {})
+                            st.session_state["pdf_figures"][bereich]["kachel_kolonca_anastinsuff_ges"] = fig
+                            
+                            st.plotly_chart(fig, use_container_width=True, key=f"kachel_kolonca_anastinsuff_ges_{bereich}", config={"displayModeBar": False, "responsive": True})
+                    else:
+                        st.info("Keine Daten für Anastomoseninsuffizienz bei Kolonkarzinom-Resektionen gefunden.")
+                else:
+                    missing = required_cols - set(df_bereich.columns)
+                    st.error(f"Fehlende Spalten im Datensatz: {missing}")
+
+            st.markdown('</div>', unsafe_allow_html=True)
+            
+            # ================== Kachel : "Zugang - Kolonkarzinom" ==================      
+            with col2.container(border=True):
+                # st.write(f"DEBUG: Bereich: '{bereich}'")
+                required_cols = {"gruppen", "jahr_opdatum", "zugang"}
+                
+                if required_cols.issubset(df_bereich.columns):                 
+                    pattern = "Kolonkarzinom"  # Filter für Kolonkarzinom-Resektionen
+                    df_plot_kolonca = df_bereich[df_bereich["gruppen"].str.contains(pattern, na=False)].copy()
+                    total_kolonca = len(df_plot_kolonca)
+            
+                    st.metric(label="Zugang - Kolonkarzinom", value=total_kolonca)
+                    st.markdown("<hr style='margin-top: -15px; margin-bottom: 5px; border: none; border-top: 1px solid #ddd;'>", unsafe_allow_html=True)
+                    
+                    if total_kolonca > 0:
+                        # Gruppierung nach Jahr und Zugang
+                        grp = df_plot_kolonca.groupby(["jahr_opdatum", "zugang"], as_index=False).size()
+                        grp.columns = ["jahr_opdatum", "zugang", "count"]
+            
+                        fig = px.bar(
+                            grp,
+                            x="jahr_opdatum",
+                            y="count",
+                            color="zugang",
+                            barmode="group",
+                            text="count",
+                            color_discrete_sequence=COLOR_PALETTE,
+                            labels={"zugang": "Zugang"}
+                        )
+                    
+                        fig.update_traces(
+                            textposition='auto',
+                            textangle=0,
+                            cliponaxis=False,
+                            textfont_size=16, 
+                            insidetextfont=dict(size=16),
+                            outsidetextfont=dict(size=16),
+                            marker_line_width=0
+                        )
+                    
+                        fig.update_layout(
+                            height=400,  
+                            margin=dict(l=10, r=10, t=0, b=10),
+                            xaxis_title=None, 
+                            yaxis_title=None, 
+                            showlegend=True,
+                            legend_title_text="",
+                            legend=dict(orientation="h", yanchor="top", xanchor="right", x=0.99),
+                            xaxis={"type": "category", "tickfont": {"size": 16}},
+                            yaxis={"showticklabels": True, "showgrid": True, "tickfont": {"size": 16}} 
+                        )
+    
+                        st.session_state.setdefault("pdf_figures", {}).setdefault(bereich, {})
+                        st.session_state["pdf_figures"][bereich]["kachel_kolonca_ges"] = fig
+                        
+                        st.plotly_chart(fig, use_container_width=True, key=f"kachel_kolonca_ges_{bereich}", config={"displayModeBar": False, "responsive": True})
+                    else:
+                        st.info("Keine Daten für Kolonkarzinom-Resektionen gefunden.")
+                else:
+                    missing = required_cols - set(df_bereich.columns)
+                    st.error(f"Fehlende Spalten im Datensatz: {missing}")
+
+            st.markdown('</div>', unsafe_allow_html=True)
             
             # ================== Kachel : "Clavien-Dindo-Grad >= IIIa - nicht-onkologische Kolonresektionen ==================
             with col1.container(border=True):          
