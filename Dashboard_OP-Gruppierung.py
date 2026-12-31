@@ -3083,7 +3083,7 @@ for i, bereich in enumerate(BEREICHE):
                     df_plot_rektum = df_bereich[df_bereich["gruppen"].str.contains(pattern, na=False)].copy()
                     total_rektum = len(df_plot_rektum)
             
-                    st.metric(label="Zugang - Rektum", value=total_nicht_onko)
+                    st.metric(label="Zugang - Rektum", value=total_rektum)
                     st.markdown("<hr style='margin-top: -15px; margin-bottom: 5px; border: none; border-top: 1px solid #ddd;'>", unsafe_allow_html=True)
                     
                     if total_rektum > 0:
