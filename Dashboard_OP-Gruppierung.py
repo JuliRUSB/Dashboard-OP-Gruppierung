@@ -3216,7 +3216,7 @@ for i, bereich in enumerate(BEREICHE):
                     total_kolonca = len(df_kolonca)
 
                     pattern = "ja"
-                    df_reop = df_kolonca[df_rektum["re_op"].str.contains(pattern, na=False)].copy()
+                    df_reop = df_kolonca[df_kolonca["re_op"].str.contains(pattern, na=False)].copy()
                     total_reop = len(df_reop)
 
                     # Prozent berechnen
